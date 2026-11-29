@@ -5,6 +5,7 @@ import { Project } from "../schemas/project.schema.js";
 import { User } from "../schemas/user.schema.js";
 import { asyncHandler } from "../utils/async.handler.js";
 import ErrorHandler from "../utils/error.handler.js";
+import { sendNotification } from "../services/notification.service.js";
 
 export const addMemberToProject = asyncHandler(async (req, res) => {
   const { cId, pId } = req.params;
@@ -76,10 +77,22 @@ export const addMemberToProject = asyncHandler(async (req, res) => {
     role: role,
   });
 
+  const notification = await sendNotification({
+    recipientId: existingUser._id,
+    companyId: company._id,
+    projectId: project._id,
+    type: "project_member_assigned",
+    title: "New Project Assignment",
+    message: `You have been added to project: ${project.name}`,
+    relatedId: project._id,
+    relatedModel: "Project",
+  });
+
   return res.status(201).json({
     success: true,
     message: "User added to project",
     projectMembership,
+    notification,
   });
 });
 

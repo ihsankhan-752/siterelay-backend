@@ -186,7 +186,7 @@ export const assignTask = asyncHandler(async (req, res) => {
     throw new ErrorHandler("Task doesn't exist", 404);
   }
 
-  const notification = await sendNotification({
+  await sendNotification({
     recipientId: user._id,
     companyId: req.company._id,
     projectId: req.project._id,
@@ -201,7 +201,6 @@ export const assignTask = asyncHandler(async (req, res) => {
     success: true,
     message: "Task Assigned",
     updatedTask,
-    notification,
   });
 });
 
