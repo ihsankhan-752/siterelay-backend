@@ -84,7 +84,6 @@ export const createInvitation = asyncHandler(async (req, res) => {
   }
 
   const invitationUrl = new URL("/accept-invitation", frontendUrl);
-
   invitationUrl.searchParams.set("token", token.rawToken);
 
   const emailResult = await sendEmailForInvitation({
@@ -94,6 +93,21 @@ export const createInvitation = asyncHandler(async (req, res) => {
     companyName: company.name,
   });
 
+  let notification = null;
+
+  if (existingCompanyUser) {
+    notification = await sendNotification({
+      recipientId: existingCompanyUser._id,
+      companyId: company._id,
+      projectId: null,
+      type: "company_invitation",
+      title: "Company Invitation",
+      message: `You have been invited to join ${company.name} as ${role}.`,
+      relatedId: invitation._id,
+      relatedModel: "Invitation",
+    });
+  }
+
   return res.status(201).json({
     success: true,
     message: "Invitation created successfully",
@@ -102,6 +116,7 @@ export const createInvitation = asyncHandler(async (req, res) => {
       role: invitation.role,
       expiresAt: invitation.expiresAt,
       emailSent: emailResult.success,
+      notification,
     },
   });
 });
