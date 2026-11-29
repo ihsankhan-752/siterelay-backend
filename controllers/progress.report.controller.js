@@ -3,6 +3,7 @@ import { ProgressReport } from "../schemas/progress.report.schema.js";
 import { ProgressReportRevision } from "../schemas/progress.report.revision.schema.js";
 import ErrorHandler from "../utils/error.handler.js";
 import mongoose from "mongoose";
+import { sendNotification } from "../services/notification.services.js";
 
 export const createProgressReport = asyncHandler(async (req, res) => {
   const {
@@ -39,6 +40,7 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
   const session = await mongoose.startSession();
 
   let submittedReport;
+  let notifications = [];
 
   try {
     session.startTransaction();
@@ -48,7 +50,7 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
         _id: reportId,
         companyId: req.company._id,
         projectId: req.project._id,
-        status: { $in: ["draft", "revision_requested"] },
+        status: "draft",
       },
       {
         $set: {
@@ -96,6 +98,33 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
       { session },
     );
 
+    const admins = await Membership.find({
+      companyId: req.company._id,
+      roleInCompany: "admin",
+      status: "active",
+      userId: { $ne: req.user._id },
+    })
+      .select("userId")
+      .session(session);
+
+    for (const admin of admins) {
+      const notification = await sendNotification(
+        {
+          recipientId: admin.userId,
+          companyId: req.company._id,
+          projectId: req.project._id,
+          type: "progress_report_submitted",
+          title: "Progress Report Submitted",
+          message: `A new progress report "${submittedReport.title}" has been submitted for review.`,
+          relatedId: submittedReport._id,
+          relatedModel: "ProgressReport",
+        },
+        session,
+      );
+
+      notifications.push(notification);
+    }
+
     await session.commitTransaction();
   } catch (error) {
     if (session.inTransaction()) {
@@ -111,6 +140,7 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
     success: true,
     message: "Report Submitted for review",
     submittedReport,
+    notifications,
   });
 });
 
@@ -121,6 +151,7 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
   const session = await mongoose.startSession();
 
   let reviewedReport;
+  let notification;
 
   try {
     session.startTransaction();
@@ -216,6 +247,40 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
       throw new ErrorHandler("Unable to update report review", 409);
     }
 
+    const notificationDetails = {
+      approve: {
+        type: "progress_report_approved",
+        title: "Progress Report Approved",
+        message: `Your progress report "${reviewedReport.title}" has been approved.`,
+      },
+      request_revision: {
+        type: "progress_report_revision_requested",
+        title: "Revision Requested",
+        message: `A revision has been requested for your progress report "${reviewedReport.title}".`,
+      },
+      reject: {
+        type: "progress_report_rejected",
+        title: "Progress Report Rejected",
+        message: `Your progress report "${reviewedReport.title}" has been rejected.`,
+      },
+    };
+
+    const details = notificationDetails[action];
+
+    notification = await sendNotification(
+      {
+        recipientId: report.createdBy,
+        companyId: req.company._id,
+        projectId: req.project._id,
+        type: details.type,
+        title: details.title,
+        message: details.message,
+        relatedId: reviewedReport._id,
+        relatedModel: "ProgressReport",
+      },
+      session,
+    );
+
     await session.commitTransaction();
   } catch (error) {
     if (session.inTransaction()) {
@@ -231,6 +296,7 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
     success: true,
     message: `Report ${action === "approve" ? "approved" : action === "reject" ? "rejected" : "revision requested"} successfully`,
     report: reviewedReport,
+    notification,
   });
 });
 
