@@ -4,6 +4,7 @@ import { Task } from "../schemas/task.schema.js";
 import { asyncHandler } from "../utils/async.handler.js";
 import ErrorHandler from "../utils/error.handler.js";
 import { Membership } from "../schemas/membership.schema.js";
+import { sendNotification } from "../services/notification.services.js";
 
 export const createTask = asyncHandler(async (req, res) => {
   const { title, description, priority, dueDate } = req.body;
@@ -153,6 +154,10 @@ export const assignTask = asyncHandler(async (req, res) => {
     throw new ErrorHandler("User is not an active member of this company", 403);
   }
 
+  if (task.assignedTo?.toString() === user._id.toString()) {
+    throw new ErrorHandler("Task is already assigned to this user", 400);
+  }
+
   const existingProjectMembership = await ProjectMembership.findOne({
     companyId: req.company._id,
     userId: user._id,
@@ -181,10 +186,22 @@ export const assignTask = asyncHandler(async (req, res) => {
     throw new ErrorHandler("Task doesn't exist", 404);
   }
 
+  const notification = await sendNotification({
+    recipientId: user._id,
+    companyId: req.company._id,
+    projectId: req.project._id,
+    type: "task_assigned",
+    title: "New Task Assigned",
+    message: `You have been assigned a new task: ${updatedTask.title}`,
+    relatedId: updatedTask._id,
+    relatedModel: "Task",
+  });
+
   return res.status(200).json({
     success: true,
     message: "Task Assigned",
     updatedTask,
+    notification,
   });
 });
 
