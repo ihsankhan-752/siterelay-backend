@@ -3,8 +3,11 @@ import { connectDB } from "./config/index.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import routes from "./routes/index.js";
 import "dotenv/config";
+import { createServer, Server } from "http";
 
 const app = express();
+const server = createServer(app);
+const io = new Server(server);
 
 app.use(express.json());
 app.use("/api/v1", routes);
