@@ -3,7 +3,8 @@ import { connectDB } from "./config/index.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 import routes from "./routes/index.js";
 import "dotenv/config";
-import { createServer, Server } from "http";
+import { createServer } from "http";
+import { Server } from "socket.io";
 
 const app = express();
 const server = createServer(app);
@@ -14,7 +15,7 @@ app.use("/api/v1", routes);
 
 app.use(errorMiddleware);
 connectDB().then(() =>
-  app.listen(process.env.PORT, () => {
+  server.listen(process.env.PORT, () => {
     console.log("Server is Up and Running on PORT: ", process.env.PORT);
   }),
 );
