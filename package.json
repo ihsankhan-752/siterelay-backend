@@ -22,6 +22,7 @@
     "multer-storage-cloudinary": "^4.0.0",
     "resend": "^6.37.0",
     "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
     "zod": "^4.6.7"
   }
 }

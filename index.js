@@ -10,6 +10,10 @@ const app = express();
 const server = createServer(app);
 const io = new Server(server);
 
+io.on("connection", (socket) => {
+  console.log("Client connected:", socket.id);
+});
+
 app.use(express.json());
 app.use("/api/v1", routes);
 

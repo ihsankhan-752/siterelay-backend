@@ -5,7 +5,7 @@ import { Project } from "../schemas/project.schema.js";
 import { User } from "../schemas/user.schema.js";
 import { asyncHandler } from "../utils/async.handler.js";
 import ErrorHandler from "../utils/error.handler.js";
-import { sendNotification } from "../services/notification.service.js";
+import { sendNotification } from "../services/notification.services.js";
 
 export const addMemberToProject = asyncHandler(async (req, res) => {
   const { cId, pId } = req.params;
