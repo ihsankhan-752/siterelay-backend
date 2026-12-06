@@ -1,5 +1,5 @@
 import { Server } from "socket.io";
-import { authenticateUser } from "../utils/authenticate.user.js";
+import { authenticateUser } from "../utils/authenticated.user.js";
 
 let io;
 

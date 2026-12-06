@@ -4,15 +4,12 @@ import { errorMiddleware } from "./middlewares/error.middleware.js";
 import routes from "./routes/index.js";
 import "dotenv/config";
 import { createServer } from "http";
-import { Server } from "socket.io";
+import { initializeSocket } from "./socket/socket.js";
 
 const app = express();
 const server = createServer(app);
-const io = new Server(server);
 
-io.on("connection", (socket) => {
-  console.log("Client connected:", socket.id);
-});
+initializeSocket(server);
 
 app.use(express.json());
 app.use("/api/v1", routes);
