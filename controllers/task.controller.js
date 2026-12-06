@@ -5,6 +5,7 @@ import { asyncHandler } from "../utils/async.handler.js";
 import ErrorHandler from "../utils/error.handler.js";
 import { Membership } from "../schemas/membership.schema.js";
 import { sendNotification } from "../services/notification.services.js";
+import { emitNotification } from "../services/notification.socket.js";
 
 export const createTask = asyncHandler(async (req, res) => {
   const { title, description, priority, dueDate } = req.body;
@@ -186,7 +187,7 @@ export const assignTask = asyncHandler(async (req, res) => {
     throw new ErrorHandler("Task doesn't exist", 404);
   }
 
-  await sendNotification({
+  const notification = await sendNotification({
     recipientId: user._id,
     companyId: req.company._id,
     projectId: req.project._id,
@@ -196,6 +197,8 @@ export const assignTask = asyncHandler(async (req, res) => {
     relatedId: updatedTask._id,
     relatedModel: "Task",
   });
+
+  emitNotification(notification);
 
   return res.status(200).json({
     success: true,

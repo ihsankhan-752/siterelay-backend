@@ -4,6 +4,7 @@ import { ProgressReportRevision } from "../schemas/progress.report.revision.sche
 import ErrorHandler from "../utils/error.handler.js";
 import mongoose from "mongoose";
 import { sendNotification } from "../services/notification.services.js";
+import { emitNotification } from "../services/notification.socket.js";
 
 export const createProgressReport = asyncHandler(async (req, res) => {
   const {
@@ -126,6 +127,10 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
     }
 
     await session.commitTransaction();
+
+    for (const notification of notifications) {
+      emitNotification(notification);
+    }
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();
@@ -282,6 +287,8 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
     );
 
     await session.commitTransaction();
+
+    emitNotification(notification);
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();

@@ -8,6 +8,7 @@ import ErrorHandler from "../utils/error.handler.js";
 import { generateInvitationToken } from "../utils/generate.invitation.token.js";
 import { sendEmailForInvitation } from "../services/resend.email.services.js";
 import mongoose from "mongoose";
+import { emitNotification } from "../services/notification.socket.js";
 
 export const createInvitation = asyncHandler(async (req, res) => {
   const { cId } = req.params;
@@ -107,6 +108,8 @@ export const createInvitation = asyncHandler(async (req, res) => {
       relatedModel: "Invitation",
     });
   }
+
+  emitNotification(notification);
 
   return res.status(201).json({
     success: true,

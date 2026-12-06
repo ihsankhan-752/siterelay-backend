@@ -6,6 +6,7 @@ import { User } from "../schemas/user.schema.js";
 import { asyncHandler } from "../utils/async.handler.js";
 import ErrorHandler from "../utils/error.handler.js";
 import { sendNotification } from "../services/notification.services.js";
+import { emitNotification } from "../services/notification.socket.js";
 
 export const addMemberToProject = asyncHandler(async (req, res) => {
   const { cId, pId } = req.params;
@@ -87,6 +88,8 @@ export const addMemberToProject = asyncHandler(async (req, res) => {
     relatedId: project._id,
     relatedModel: "Project",
   });
+
+  emitNotification(notification);
 
   return res.status(201).json({
     success: true,
