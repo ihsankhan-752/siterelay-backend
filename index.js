@@ -11,10 +11,6 @@ const server = createServer(app);
 const io = new Server(server);
 
 io.on("connection", (socket) => {
-  socket.on("hello", (msg) => {
-    console.log("Message from Client: ", msg);
-  });
-
   console.log("Client connected:", socket.id);
 });
 
@@ -22,8 +18,9 @@ app.use(express.json());
 app.use("/api/v1", routes);
 
 app.use(errorMiddleware);
+
 connectDB().then(() =>
   server.listen(process.env.PORT, () => {
-    console.log("Server is Up and Running on PORT: ", process.env.PORT);
+    console.log("Server is Up and Running on PORT:", process.env.PORT);
   }),
 );

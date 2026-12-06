@@ -5,8 +5,9 @@ console.log("Client script started");
 const socket = io("http://localhost:8000");
 
 socket.on("connect", () => {
-  socket.emit("hello", "Hello from SiteRelay");
   console.log("Connected To Server:", socket.id);
+
+  socket.emit("hello", "Hello from SiteRelay");
 });
 
 socket.on("connect_error", (error) => {
@@ -19,4 +20,8 @@ socket.on("disconnect", (reason) => {
 
 socket.on("hello", (message) => {
   console.log(message);
+});
+
+socket.on("notification", (message) => {
+  console.log("Notification received:", message);
 });
