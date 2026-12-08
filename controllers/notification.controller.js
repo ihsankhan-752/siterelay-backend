@@ -1,6 +1,6 @@
 import { Notification } from "../schemas/notification.schema.js";
 import { asyncHandler } from "../utils/async.handler.js";
-import { ErrorHandler } from "../utils/error.handler.js";
+import ErrorHandler from "../utils/error.handler.js";
 
 export const getNotifications = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);

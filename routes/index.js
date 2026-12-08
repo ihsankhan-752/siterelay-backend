@@ -20,6 +20,6 @@ router.use("/", taskRouter);
 router.use("/", attachmentRouter);
 router.use("/", commentRouter);
 router.use("/", progressReportRouter);
-router.use("/", notificationRouter);
+router.use("/notifications", notificationRouter);
 
 export default router;
