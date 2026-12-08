@@ -4,6 +4,7 @@ import { ProgressReportRevision } from "../schemas/progress.report.revision.sche
 import ErrorHandler from "../utils/error.handler.js";
 import mongoose from "mongoose";
 import { sendNotification } from "../services/notification.services.js";
+import { Membership } from "../schemas/membership.schema.js";
 import { emitNotification } from "../services/notification.socket.js";
 
 export const createProgressReport = asyncHandler(async (req, res) => {
@@ -150,8 +151,17 @@ export const submitProgressReport = asyncHandler(async (req, res) => {
 });
 
 export const reviewProgressReport = asyncHandler(async (req, res) => {
+  console.log("\n========== REVIEW PROGRESS REPORT ==========");
+
   const { reportId } = req.params;
   const { action, reviewComment } = req.body;
+
+  console.log("Controller called successfully");
+  console.log("Report ID:", reportId);
+  console.log("Action:", action);
+  console.log("Reviewer ID:", req.user?._id);
+  console.log("Company ID:", req.company?._id);
+  console.log("Project ID:", req.project?._id);
 
   const session = await mongoose.startSession();
 
@@ -160,6 +170,17 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
 
   try {
     session.startTransaction();
+    console.log("Transaction started");
+
+    const debugReport = await ProgressReport.findById(reportId).select(
+      "_id companyId projectId status createdBy resubmissionCount",
+    );
+
+    console.log("========== REPORT DATABASE CHECK ==========");
+    console.log("Report in database:", debugReport);
+    console.log("Request Company:", req.company._id);
+    console.log("Request Project:", req.project._id);
+    console.log("===========================================");
 
     const report = await ProgressReport.findOne({
       _id: reportId,
@@ -168,9 +189,15 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
       status: "submitted",
     }).session(session);
 
+    console.log("Report lookup completed:", report ? "FOUND" : "NOT FOUND");
+
     if (!report) {
+      console.log("Report was not found or already reviewed");
       throw new ErrorHandler("Report not found or already reviewed", 404);
     }
+
+    console.log("Current report status:", report.status);
+    console.log("Resubmission count:", report.resubmissionCount);
 
     if (
       report.resubmissionCount === 0 &&
@@ -196,6 +223,11 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
       .sort({ version: -1 })
       .session(session);
 
+    console.log(
+      "Latest pending revision:",
+      latestRevision ? latestRevision.version : "NOT FOUND",
+    );
+
     if (!latestRevision) {
       throw new ErrorHandler("Pending report revision not found", 404);
     }
@@ -207,6 +239,8 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
     };
 
     const newStatus = statusMap[action];
+
+    console.log("New report status:", newStatus);
 
     await ProgressReportRevision.findOneAndUpdate(
       {
@@ -227,6 +261,8 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
         session,
       },
     );
+
+    console.log("Revision updated successfully");
 
     reviewedReport = await ProgressReport.findOneAndUpdate(
       {
@@ -251,6 +287,8 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
     if (!reviewedReport) {
       throw new ErrorHandler("Unable to update report review", 409);
     }
+
+    console.log("Report updated successfully:", reviewedReport.status);
 
     const notificationDetails = {
       approve: {
@@ -286,18 +324,39 @@ export const reviewProgressReport = asyncHandler(async (req, res) => {
       session,
     );
 
+    console.log("Notification saved in transaction");
+
     await session.commitTransaction();
 
-    emitNotification(notification);
+    console.log("Transaction committed successfully");
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();
+      console.log("Transaction aborted");
     }
+
+    console.error("Review Progress Report Error:", error);
 
     throw error;
   } finally {
     await session.endSession();
+    console.log("MongoDB session ended");
   }
+
+  // Socket.IO delivery happens AFTER the transaction commits.
+  try {
+    console.log("Attempting Socket.IO notification delivery");
+
+    emitNotification(notification);
+
+    console.log("Socket.IO notification emitted successfully");
+  } catch (socketError) {
+    console.error("Socket.IO notification delivery failed:", socketError);
+    // The database transaction has already committed.
+    // The notification remains saved in MongoDB.
+  }
+
+  console.log("========== REVIEW COMPLETED ==========\n");
 
   return res.status(200).json({
     success: true,

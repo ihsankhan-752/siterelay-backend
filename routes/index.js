@@ -7,6 +7,7 @@ import projectMembershipRouter from "./project.membership.routes.js";
 import taskRouter from "./task.routes.js";
 import attachmentRouter from "./attachment.routes.js";
 import commentRouter from "./comment.routes.js";
+import progressReportRouter from "./progress.report.js";
 const router = express.Router();
 
 router.use("/auth", authRouter);
@@ -17,5 +18,6 @@ router.use("/", projectMembershipRouter);
 router.use("/", taskRouter);
 router.use("/", attachmentRouter);
 router.use("/", commentRouter);
+router.use("/", progressReportRouter);
 
 export default router;
