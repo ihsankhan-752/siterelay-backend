@@ -64,23 +64,53 @@ export const getMyCompanies = asyncHandler(async (req, res, next) => {
 export const updateCompanyInformation = asyncHandler(async (req, res) => {
   const { companyId } = req.params;
   const { name, status } = req.body;
+  const userId = req.user._id;
+
+  const membership = await Membership.findOne({
+    userId,
+    companyId,
+    status: "active",
+  });
+
+  if (!membership) {
+    throw new ErrorHandler("You are not a member of this company", 403);
+  }
+
+  if (!["owner", "admin"].includes(membership.roleInCompany)) {
+    throw new ErrorHandler(
+      "You are not authorized to update company information",
+      403,
+    );
+  }
 
   const updateData = {};
 
-  if (name !== undefined) updateData.name = name;
-  if (status !== undefined) updateData.status = status;
+  if (name !== undefined) {
+    if (typeof name !== "string" || !name.trim()) {
+      throw new ErrorHandler("Company name cannot be empty", 400);
+    }
 
-  if (Object.keys(updateData).length === 0) {
-    throw new ErrorHandler("At least one field is required to update", 400);
+    updateData.name = name.trim();
   }
 
-  const updatedInformation = await Company.findOneAndUpdate(
-    {
-      _id: companyId,
-    },
-    {
-      $set: updateData,
-    },
+  if (status !== undefined) {
+    if (!["active", "inactive", "suspended"].includes(status)) {
+      throw new ErrorHandler("Invalid company status", 400);
+    }
+
+    updateData.status = status;
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw new ErrorHandler(
+      "At least one valid field is required to update",
+      400,
+    );
+  }
+
+  const updatedInformation = await Company.findByIdAndUpdate(
+    companyId,
+    { $set: updateData },
     {
       new: true,
       runValidators: true,
@@ -93,7 +123,7 @@ export const updateCompanyInformation = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: "Company Information updated successfully",
+    message: "Company information updated successfully",
     updatedInformation,
   });
 });

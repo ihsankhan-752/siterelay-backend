@@ -2,6 +2,7 @@ import express from "express";
 import {
   createCompany,
   getMyCompanies,
+  updateCompanyInformation,
 } from "../controllers/company.controller.js";
 import { validateMiddleware } from "../middlewares/validate.middleware.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
@@ -16,4 +17,5 @@ router.post(
 );
 
 router.get("/", authMiddleware, getMyCompanies);
+router.patch("/:companyId", authMiddleware, updateCompanyInformation);
 export default router;
