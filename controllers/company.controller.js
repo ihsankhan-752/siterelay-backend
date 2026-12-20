@@ -60,3 +60,40 @@ export const getMyCompanies = asyncHandler(async (req, res, next) => {
   }).populate("companyId", "name slug status");
   return res.status(200).json({ success: true, memberships });
 });
+
+export const updateCompanyInformation = asyncHandler(async (req, res) => {
+  const { companyId } = req.params;
+  const { name, status } = req.body;
+
+  const updateData = {};
+
+  if (name !== undefined) updateData.name = name;
+  if (status !== undefined) updateData.status = status;
+
+  if (Object.keys(updateData).length === 0) {
+    throw new ErrorHandler("At least one field is required to update", 400);
+  }
+
+  const updatedInformation = await Company.findOneAndUpdate(
+    {
+      _id: companyId,
+    },
+    {
+      $set: updateData,
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  if (!updatedInformation) {
+    throw new ErrorHandler("Company doesn't exist", 404);
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Company Information updated successfully",
+    updatedInformation,
+  });
+});
