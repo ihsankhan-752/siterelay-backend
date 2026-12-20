@@ -127,3 +127,28 @@ export const updateCompanyInformation = asyncHandler(async (req, res) => {
     updatedInformation,
   });
 });
+
+export const getCompanyMembers = asyncHandler(async (req, res) => {
+  const { companyId } = req.params;
+  const userId = req.user._id;
+
+  const requesterMembership = await Membership.findOne({
+    companyId,
+    userId,
+    status: "active",
+  });
+
+  if (!requesterMembership) {
+    throw new ErrorHandler("You are not an active member of this company", 403);
+  }
+
+  const memberships = await Membership.find({
+    companyId,
+    status: "active",
+  }).populate("userId", "username email");
+
+  return res.status(200).json({
+    success: true,
+    members: memberships,
+  });
+});
