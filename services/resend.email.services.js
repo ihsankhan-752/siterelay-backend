@@ -22,7 +22,6 @@ export const sendEmailForInvitation = async ({
     });
 
     if (error) {
-      console.log(`Error ${error}`);
       return { success: false, error };
     }
 
