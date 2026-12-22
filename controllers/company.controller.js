@@ -152,3 +152,73 @@ export const getCompanyMembers = asyncHandler(async (req, res) => {
     members: memberships,
   });
 });
+
+export const removeCompanyMember = asyncHandler(async (req, res) => {
+  const { companyId, memberId } = req.params;
+  const userId = req.user._id;
+
+  const requesterMembership = await Membership.findOne({
+    companyId,
+    userId,
+    status: "active",
+  });
+
+  if (!requesterMembership) {
+    throw new ErrorHandler("You are not an active member of this company", 403);
+  }
+
+  if (!["owner", "admin"].includes(requesterMembership.roleInCompany)) {
+    throw new ErrorHandler(
+      "You are not authorized to remove company members",
+      403,
+    );
+  }
+
+  if (userId.toString() === memberId) {
+    throw new ErrorHandler("You cannot remove yourself from the company", 400);
+  }
+
+  const targetMembership = await Membership.findOne({
+    companyId,
+    userId: memberId,
+    status: "active",
+  });
+
+  if (!targetMembership) {
+    throw new ErrorHandler("Active company member not found", 404);
+  }
+
+  if (targetMembership.roleInCompany === "owner") {
+    throw new ErrorHandler("Company owners cannot be removed", 403);
+  }
+
+  if (
+    requesterMembership.roleInCompany === "admin" &&
+    targetMembership.roleInCompany === "admin"
+  ) {
+    throw new ErrorHandler("Admins cannot remove other admins", 403);
+  }
+
+  const removedMembership = await Membership.findOneAndUpdate(
+    {
+      _id: targetMembership._id,
+      status: "active",
+    },
+    {
+      $set: { status: "removed" },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  if (!removedMembership) {
+    throw new ErrorHandler("Member could not be removed", 409);
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Member removed successfully",
+  });
+});
