@@ -118,3 +118,22 @@ export const getCompanyProjects = asyncHandler(async (req, res) => {
 
   return res.status(200).json({ success: true, projects });
 });
+
+export const deleteProject = asyncHandler(async (req, res) => {
+  const { pId, cId } = req.params;
+
+  const project = await Project.findOne({
+    _id: pId,
+    companyId: cId,
+  });
+
+  if (!project) {
+    throw new ErrorHandler("No Project Found", 404);
+  }
+
+  await Project.findByIdAndDelete(pId);
+
+  res
+    .status(200)
+    .json({ success: true, message: "Project deleted successfully" });
+});

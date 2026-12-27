@@ -179,8 +179,8 @@ export const removeCompanyMember = asyncHandler(async (req, res) => {
   }
 
   const targetMembership = await Membership.findOne({
+    _id: memberId,
     companyId,
-    userId: memberId,
     status: "active",
   });
 

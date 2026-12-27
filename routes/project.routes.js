@@ -5,6 +5,7 @@ import { projectValidatorSchema } from "../validators/project.validator.js";
 import {
   createProject,
   getCompanyProjects,
+  deleteProject,
 } from "../controllers/project.controller.js";
 
 const router = express.Router();
@@ -17,5 +18,6 @@ router.post(
 );
 
 router.get("/companies/:cId/projects", authMiddleware, getCompanyProjects);
+router.delete("/companies/:cId/projects/:pId", authMiddleware, deleteProject);
 
 export default router;
